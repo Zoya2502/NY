@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дело №2026: Тайна Ледяного Хранителя</title>
+    <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body id="main-body">
+    <canvas id="snow-canvas"></canvas>
+    <div class="background-grid"></div>
+    <div class="scanlines"></div>
+    <div class="noise-overlay" id="noise-overlay"></div>
+
+    <!-- Всплывающее окно системного сбоя -->
+    <div class="glitch-alert hidden" id="glitch-alert">
+        <div class="glitch-alert-box">
+            <div class="alert-header">⚠ КРИТИЧЕСКИЙ СБОЙ // СНЕЖНЫЙ ВИРУС</div>
+            <div class="alert-body" id="alert-text">ОБНАРУЖЕНО ВТОРЖЕНИЕ В НОВОГОДНИЙ СЕКТОР...</div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 1: ВВОДНАЯ ЗАСТАВКА -->
+    <div class="screen active" id="splash-screen">
+        <div class="splash-box">
+            <div class="top-clearance">
+                <span>НОВОГОДНИЙ ПРОТОКОЛ №1926-2026</span>
+                <span>СТАТУС: ТРЕВОГА // ЗАМОРОЗКА</span>
+            </div>
+
+            <div class="emblem-ring">
+                <div class="ring-outer"></div>
+                <div class="ring-inner"></div>
+                <div class="emblem-core">❄️</div>
+            </div>
+
+            <h1 class="glitch-title">ДЕЛО №2026</h1>
+            <h2 class="subtitle-glow">ТАЙНА ЛЕДЯНОГО ХРАНИТЕЛЯ</h2>
+            <p class="splash-tagline">
+                Новогодний детективный кибер-квест для 7 класса<br>
+                <span>Информатика • Алгебра • Геометрия</span>
+            </p>
+
+            <button class="cyber-btn epic-btn" id="to-legend-btn">
+                🎄 ОТКРЫТЬ ЗАШИФРОВАННЫЙ АРХИВ
+            </button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ВСТУПЛЕНИЕ-ЛЕГЕНДА И ДИАЛОГ С ГЕРОЕМ -->
+    <div class="screen" id="legend-screen">
+        <div class="legend-box">
+            <div class="legend-header">
+                <span class="badge">ХРОНИКА 2026 // ЗИМНИЙ КИБЕР-ПРОТОКОЛ</span>
+                <button class="icon-btn" id="mute-intro-btn">🔊 Звук: ВКЛ</button>
+            </div>
+
+            <div class="legend-scroll">
+                <h3 class="legend-title">Легенда о Ледяном Хранителе Времени</h3>
+                <p>
+                    Каждый год перед боем курантов древний школьный сервер запускает <strong>«Протокол 2026»</strong> — цифровой алгоритм, который переводит часы в Новый год, разблокирует зимние каникулы и зажигает огни на главной ёлке.
+                </p>
+                <p>
+                    Но сегодня в 08:00 в сеть проник цифровой фантом — <strong>Ледяной Хранитель</strong>! Он заморозил школьный хронометр и запер ключ от Нового года за <strong>Тремя Снежными Печатями Наук</strong>, решив, что семиклассники разучились мыслить без подсказок компьютера.
+                </p>
+            </div>
+
+            <div class="hero-comm-panel" id="hero-comm-panel">
+                <div class="hero-avatar" id="hero-avatar">❄️</div>
+                <div class="hero-dialogue-content">
+                    <div class="hero-name" id="hero-status-label">ЛЕДЯНОЙ ХРАНИТЕЛЬ [ПРЯМОЙ ЭФИР]</div>
+                    <div class="hero-speech" id="hero-speech">
+                        «Я вижу вас по ту сторону экрана, 7 класс... Прежде чем я открою ледяные врата к первому испытанию, скажите: зачем вы пришли разморозить мой архив?»
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-choices">
+                <button class="choice-btn" data-choice="0">🎄 «Мы спасём Новый год и докажем, что наш разум горячее любого льда!»</button>
+                <button class="choice-btn" data-choice="1">⚡ «Мы не боимся метелей и загадок! Показывай свои Печати!»</button>
+                <button class="choice-btn" data-choice="2">🔍 «В чём настоящий секрет твоих зимних испытаний?»</button>
+            </div>
+
+            <div class="legend-footer">
+                <button class="cyber-btn epic-btn hidden" id="start-missions-btn">
+                    ПЕРЕЙТИ К ЗАДАНИЯМ (УРОК 1: ИНФОРМАТИКА) →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 3: ИГРОВОЙ ТЕРМИНАЛ -->
+    <div class="screen" id="game-screen">
+        <div class="top-bar">
+            <div class="status-group">
+                <div class="pulse-dot" id="status-dot"></div>
+                <span id="status-text">КАНАЛ СВЯЗИ: НОВОГОДНИЙ ПЕРЕХВАТ</span>
+            </div>
+
+            <div class="progress-steps">
+                <div class="step active" id="step-1">1. ИНФОРМАТИКА</div>
+                <div class="step" id="step-2">2. АЛГЕБРА</div>
+                <div class="step" id="step-3">3. ГЕОМЕТРИЯ</div>
+            </div>
+
+            <div class="controls-group">
+                <button class="icon-btn" id="glitch-test-btn" title="Проверить помехи">❄️ Помехи</button>
+                <button class="icon-btn" id="mute-btn">🔊 Звук: ВКЛ</button>
+                <button class="icon-btn" id="reset-btn" title="Начать заново">↻ Сброс</button>
+            </div>
+        </div>
+
+        <div class="messenger-container">
+            <div class="chat-window" id="chat-window"></div>
+
+            <div class="typing-indicator hidden" id="typing-indicator">
+                <span id="typing-who">Сигнал из зимней сети</span><span class="dots"><span>.</span><span>.</span><span>.</span></span>
+            </div>
+
+            <div class="input-area">
+                <div class="stage-hint" id="stage-hint">Ожидание сигнала...</div>
+                <form class="code-form" id="code-form">
+                    <input type="text" id="code-input" placeholder="Введите код разморозки..." autocomplete="off">
+                    <button type="submit" class="cyber-btn small">РАЗМОРОЗИТЬ</button>
+                </form>
+                <div class="error-msg" id="error-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: ТОРЖЕСТВЕННОЕ ЗАВЕРШЕНИЕ -->
+    <div class="screen" id="final-screen">
+        <div class="epic-outro">
+            <div class="epic-badge">🎄 НОВЫЙ 2026 ГОД СПАСЁН // ДОСТУП 100%</div>
+
+            <div class="medal-emblem">
+                <div class="medal-ring"></div>
+                <div class="medal-star">★</div>
+            </div>
+
+            <h1 class="victory-title">АРХИВ РАЗМОРОЖЕН!</h1>
+            <h2 class="victory-subtitle">ЛЕДЯНЫЕ ПЕЧАТИ СНЯТЫ — С НАСТУПАЮЩИМ 2026 ГОДОМ!</h2>
+
+            <div class="epilogue-scroll">
+                <p>
+                    С последним символом мастер-ключа ледяные цепи 2026 года рассыпались золотыми искрами. Ледяной Хранитель вышел из сумрака кода, склонив голову перед вашим классом:
+                </p>
+                <blockquote>
+                    «Весь год я ждал тех, кто объединит точность информатики, мощь алгебры и гармонию геометрии. Вы растопили лёд в школьном архиве и доказали, что живой человеческий ум сильнее любого алгоритма. Отныне вы — <strong>Хранители Новогодних Знаний</strong>!»
+                </blockquote>
+            </div>
+
+            <div class="stats-card">
+                <div class="stat-row">
+                    <span>Почётный титул:</span>
+                    <strong class="neon-gold">ХРАНИТЕЛИ НОВОГО ГОДА (7 КЛАСС)</strong>
+                </div>
+                <div class="stat-row">
+                    <span>Снятые печати:</span>
+                    <strong class="neon-green">ИНФОРМАТИКА • АЛГЕБРА • ГЕОМЕТРИЯ (3/3)</strong>
+                </div>
+                <div class="stat-row">
+                    <span>Мастер-ключ 2026 года:</span>
+                    <strong class="neon-cyan">481359-8155-6598ВРМ</strong>
+                </div>
+                <div class="stat-row">
+                    <span>Время расследования:</span>
+                    <strong class="neon-gold" id="final-time">00:00</strong>
+                </div>
+            </div>
+
+            <button class="cyber-btn epic-btn" id="restart-final-btn">
+                🎄 ПЕРЕЗАПУСТИТЬ НОВОГОДНЮЮ ЛЕГЕНДУ
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js?v=3"></script>
+</body>
+</html>
