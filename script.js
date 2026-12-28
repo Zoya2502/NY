@@ -51,12 +51,14 @@ setInterval(function() {
     }
 }, 32);
 
-// Звуковой движок
+// Звуковой движок с полноценной новогодней музыкой в финале
 class SoundEngine {
     constructor() {
         this.ctx = null;
         this.isMuted = false;
         this.ambientInterval = null;
+        this.victoryTimers = [];
+        this.isVictoryPlaying = false;
     }
 
     init() {
@@ -74,21 +76,35 @@ class SoundEngine {
 
     toggleMute() {
         this.isMuted = !this.isMuted;
+        if (this.isMuted) {
+            this.stopVictoryMusic();
+        }
         return this.isMuted;
     }
 
     playTone(freq, type, duration, volume) {
         if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type || 'sine';
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        gain.gain.setValueAtTime(volume || 0.1, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + (duration || 0.15));
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(volume || 0.1, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + (duration || 0.2));
+
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + (duration || 0.15));
+        osc.start(now);
+        osc.stop(now + (duration || 0.2));
+    }
+
+    playBellNote(freq, duration, volume) {
+        if (this.isMuted || !this.ctx) return;
+        // Основной тон + звонкий обертон для эффекта новогодних колокольчиков
+        this.playTone(freq, 'triangle', duration, volume);
+        this.playTone(freq * 2, 'sine', duration * 0.7, volume * 0.35);
     }
 
     playEpicStartSound() {
@@ -96,30 +112,151 @@ class SoundEngine {
         const bells = [523.25, 659.25, 783.99, 1046.50, 1318.51];
         bells.forEach(function(f, idx) {
             setTimeout(function() {
-                sound.playTone(f, 'sine', 0.85, 0.12);
+                sound.playBellNote(f, 0.85, 0.12);
             }, idx * 120);
         });
     }
 
-    playVictoryFanfare() {
-        if (this.isMuted || !this.ctx) return;
-        const notes = [
-            { f: 659.25, t: 0 }, { f: 659.25, t: 180 }, { f: 659.25, t: 360 },
-            { f: 659.25, t: 620 }, { f: 659.25, t: 800 }, { f: 659.25, t: 980 },
-            { f: 659.25, t: 1240 }, { f: 783.99, t: 1420 }, { f: 523.25, t: 1600 },
-            { f: 587.33, t: 1780 }, { f: 659.25, t: 1980 }
-        ];
-        notes.forEach(function(n) {
-            setTimeout(function() {
-                sound.playTone(n.f, 'triangle', 0.45, 0.14);
-            }, n.t);
+    stopVictoryMusic() {
+        this.isVictoryPlaying = false;
+        this.victoryTimers.forEach(function(id) {
+            clearTimeout(id);
         });
+        this.victoryTimers = [];
+    }
+
+    // Полноценная новогодняя мелодия в финале (бой курантов + «В лесу родилась ёлочка» + «Jingle Bells»)
+    playVictoryFanfare() {
+        this.stopVictoryMusic();
+        if (this.isMuted || !this.ctx) return;
+
+        // Останавливаем фоновый эмбиент, чтобы не мешал праздничной музыке
+        if (this.ambientInterval) {
+            clearInterval(this.ambientInterval);
+            this.ambientInterval = null;
+        }
+
+        this.isVictoryPlaying = true;
+
+        const playSequence = () => {
+            if (!this.isVictoryPlaying || this.isMuted) return;
+
+            // Ноты: частота (Гц), время старта (мс), длительность (сек), тип (bell/bass)
+            const melody = [
+                // 1. Волшебный перезвон курантов (вступление)
+                { f: 523.25, t: 0,    d: 0.5, k: 'bell' },
+                { f: 659.25, t: 250,  d: 0.5, k: 'bell' },
+                { f: 783.99, t: 500,  d: 0.5, k: 'bell' },
+                { f: 1046.5, t: 750,  d: 1.0, k: 'bell' },
+                { f: 130.81, t: 750,  d: 1.2, k: 'bass' },
+
+                // 2. «В лесу родилась ёлочка» (первая фраза)
+                { f: 523.25, t: 1800, d: 0.45, k: 'bell' }, // В ле-
+                { f: 880.00, t: 2200, d: 0.45, k: 'bell' }, // су
+                { f: 880.00, t: 2600, d: 0.45, k: 'bell' }, // ро-
+                { f: 783.99, t: 3000, d: 0.45, k: 'bell' }, // ди-
+                { f: 880.00, t: 3400, d: 0.45, k: 'bell' }, // лась
+                { f: 698.46, t: 3800, d: 0.55, k: 'bell' }, // ё-
+                { f: 523.25, t: 4300, d: 0.45, k: 'bell' }, // лоч-
+                { f: 523.25, t: 4700, d: 0.75, k: 'bell' }, // ка
+                { f: 174.61, t: 3800, d: 1.2,  k: 'bass' },
+
+                // «В лесу она росла»
+                { f: 523.25, t: 5500, d: 0.45, k: 'bell' }, // В ле-
+                { f: 880.00, t: 5900, d: 0.45, k: 'bell' }, // су
+                { f: 880.00, t: 6300, d: 0.45, k: 'bell' }, // о-
+                { f: 932.33, t: 6700, d: 0.45, k: 'bell' }, // на
+                { f: 783.99, t: 7100, d: 0.45, k: 'bell' }, // рос-
+                { f: 1046.5, t: 7500, d: 1.1,  k: 'bell' }, // ла!
+                { f: 130.81, t: 7500, d: 1.2,  k: 'bass' },
+
+                // «Зимой и летом стройная»
+                { f: 1046.5, t: 8700, d: 0.45, k: 'bell' }, // Зи-
+                { f: 587.33, t: 9100, d: 0.45, k: 'bell' }, // мой
+                { f: 587.33, t: 9500, d: 0.45, k: 'bell' }, // и
+                { f: 932.33, t: 9900, d: 0.45, k: 'bell' }, // ле-
+                { f: 932.33, t: 10300, d: 0.45, k: 'bell' }, // том
+                { f: 880.00, t: 10700, d: 0.45, k: 'bell' }, // строй-
+                { f: 783.99, t: 11100, d: 0.45, k: 'bell' }, // на-
+                { f: 698.46, t: 11500, d: 0.75, k: 'bell' }, // я,
+                { f: 174.61, t: 11500, d: 1.0,  k: 'bass' },
+
+                // «Зелёная была!»
+                { f: 523.25, t: 12300, d: 0.45, k: 'bell' }, // зе-
+                { f: 880.00, t: 12700, d: 0.45, k: 'bell' }, // лё-
+                { f: 880.00, t: 13100, d: 0.45, k: 'bell' }, // на-
+                { f: 783.99, t: 13500, d: 0.45, k: 'bell' }, // я
+                { f: 880.00, t: 13900, d: 0.45, k: 'bell' }, // бы-
+                { f: 698.46, t: 14300, d: 1.2,  k: 'bell' }, // ла!
+                { f: 174.61, t: 14300, d: 1.4,  k: 'bass' },
+
+                // 3. Припев «Jingle Bells» (праздничный финал)
+                { f: 659.25, t: 16000, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 16350, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 16700, d: 0.65, k: 'bell' },
+                { f: 130.81, t: 16000, d: 1.2,  k: 'bass' },
+
+                { f: 659.25, t: 17400, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 17750, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 18100, d: 0.65, k: 'bell' },
+                { f: 130.81, t: 17400, d: 1.2,  k: 'bass' },
+
+                { f: 659.25, t: 18800, d: 0.35, k: 'bell' },
+                { f: 783.99, t: 19150, d: 0.35, k: 'bell' },
+                { f: 523.25, t: 19500, d: 0.45, k: 'bell' },
+                { f: 587.33, t: 19950, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 20300, d: 1.2,  k: 'bell' },
+                { f: 130.81, t: 20300, d: 1.4,  k: 'bass' },
+
+                { f: 698.46, t: 21600, d: 0.35, k: 'bell' },
+                { f: 698.46, t: 21950, d: 0.35, k: 'bell' },
+                { f: 698.46, t: 22300, d: 0.45, k: 'bell' },
+                { f: 698.46, t: 22750, d: 0.35, k: 'bell' },
+                { f: 174.61, t: 21600, d: 1.2,  k: 'bass' },
+
+                { f: 698.46, t: 23100, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 23450, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 23800, d: 0.35, k: 'bell' },
+                { f: 659.25, t: 24150, d: 0.35, k: 'bell' },
+                { f: 130.81, t: 23100, d: 1.2,  k: 'bass' },
+
+                { f: 783.99, t: 24500, d: 0.35, k: 'bell' },
+                { f: 783.99, t: 24850, d: 0.35, k: 'bell' },
+                { f: 698.46, t: 25200, d: 0.35, k: 'bell' },
+                { f: 587.33, t: 25550, d: 0.35, k: 'bell' },
+                { f: 523.25, t: 25900, d: 1.5,  k: 'bell' },
+                { f: 1046.5, t: 25900, d: 1.5,  k: 'bell' },
+                { f: 130.81, t: 25900, d: 1.6,  k: 'bass' }
+            ];
+
+            melody.forEach((n) => {
+                const timerId = setTimeout(() => {
+                    if (!this.isVictoryPlaying || this.isMuted) return;
+                    if (n.k === 'bell') {
+                        this.playBellNote(n.f, n.d, 0.14);
+                    } else {
+                        this.playTone(n.f, 'sine', n.d, 0.11);
+                    }
+                }, n.t);
+                this.victoryTimers.push(timerId);
+            });
+
+            // Повторяем новогоднее попурри через 28.5 секунд, пока открыт финальный экран
+            const loopTimer = setTimeout(() => {
+                if (this.isVictoryPlaying && !this.isMuted) {
+                    playSequence();
+                }
+            }, 28500);
+            this.victoryTimers.push(loopTimer);
+        };
+
+        playSequence();
     }
 
     playMessageSound() {
-        this.playTone(780, 'sine', 0.12, 0.08);
+        this.playBellNote(780, 0.16, 0.08);
         setTimeout(function() {
-            sound.playTone(1046.50, 'sine', 0.2, 0.08);
+            sound.playBellNote(1046.50, 0.24, 0.08);
         }, 80);
     }
 
@@ -141,24 +278,24 @@ class SoundEngine {
     }
 
     playSuccessSound() {
-        this.playTone(523.25, 'triangle', 0.2, 0.12);
+        this.playBellNote(523.25, 0.25, 0.12);
         setTimeout(function() {
-            sound.playTone(659.25, 'triangle', 0.2, 0.12);
+            sound.playBellNote(659.25, 0.25, 0.12);
         }, 140);
         setTimeout(function() {
-            sound.playTone(783.99, 'triangle', 0.25, 0.13);
+            sound.playBellNote(783.99, 0.3, 0.13);
         }, 280);
         setTimeout(function() {
-            sound.playTone(1046.50, 'sine', 0.5, 0.15);
+            sound.playBellNote(1046.50, 0.6, 0.15);
         }, 420);
     }
 
     startAmbient() {
-        if (this.ambientInterval) return;
+        if (this.ambientInterval || this.isVictoryPlaying) return;
         const notes = [130.81, 164.81, 196.00, 246.94, 196.00];
         let step = 0;
         this.ambientInterval = setInterval(function() {
-            if (!sound.isMuted && sound.ctx) {
+            if (!sound.isMuted && sound.ctx && !sound.isVictoryPlaying) {
                 sound.playTone(notes[step % notes.length], 'sine', 2.2, 0.025);
                 step++;
             }
@@ -229,7 +366,7 @@ const STAGES = [
         ],
         successMessages: [
             { sender: "СИСТЕМА БЕЗОПАСНОСТИ", type: "system", glitch: "rgb", text: "КОД 8155 ПОДТВЕРЖДЁН! МАЯТНИК КУРАНТОВ ОТТАЯЛ! ВТОРАЯ ПЕЧАТЬ РАЗРУШЕНА!" },
-            { sender: "ДНЕВНИК ХРАНИТЕЛЯ [ЗАПИСЬ №2]", type: "lore", text: "Восстановлен второй фрагмент: «Цифры покорны им. Но истинный хранитель праздника должен видеть гармонию форм. Последний замок скрыт в треугольниках и углах...»" },
+            { sender: "ДНЕВНИК ХРАНИТЕЛЯ [ЗАПИСЬ №2]", type: "lore", text: "Восстановлен второй фрагмент: «Числа покорны им. Но истинный хранитель праздника должен видеть гармонию форм. Последний замок скрыт в треугольниках и углах...»" },
             { sender: "ЛЕДЯНОЙ ХРАНИТЕЛЬ", type: "antagonist", glitch: "crash", alert: "❄️ ВНИМАНИЕ! АКТИВИРОВАН ПРОТОКОЛ «СЕВЕРНОЕ СИЯНИЕ»!", text: "Остался последний рубеж — Цитадель Геометрии. Там ваша логика подвергнется финальной проверке!" }
         ]
     },
@@ -319,7 +456,6 @@ function triggerScreenBug(type, alertMessage, duration) {
     }, bugDuration);
 }
 
-// Эффект живой печати ответа Ледяного Хранителя
 function typeHeroReply(fullText) {
     if (typewriterTimer) {
         clearInterval(typewriterTimer);
@@ -371,7 +507,6 @@ document.getElementById('to-legend-btn').addEventListener('click', function() {
     legendScreen.classList.add('active');
 });
 
-// Интерактивная реакция Ледяного Хранителя на выбранный учениками вариант
 document.querySelectorAll('.choice-btn').forEach(function(btn, idx) {
     btn.addEventListener('click', function() {
         selectedChoiceIndex = idx;
@@ -384,7 +519,6 @@ document.querySelectorAll('.choice-btn').forEach(function(btn, idx) {
 
         const reaction = HERO_REACTIONS[idx];
 
-        // Визуальное преображение панели Хранителя
         heroCommPanel.classList.remove('react-warm', 'react-storm', 'react-mystery');
         heroCommPanel.classList.add(reaction.cssClass);
         heroAvatar.textContent = reaction.avatar;
@@ -431,6 +565,7 @@ document.getElementById('glitch-test-btn').addEventListener('click', function() 
 });
 
 function resetGame() {
+    sound.stopVictoryMusic();
     if (typewriterTimer) {
         clearInterval(typewriterTimer);
     }
@@ -456,6 +591,7 @@ function resetGame() {
     heroAvatar.textContent = '❄️';
     heroStatusLabel.textContent = 'ЛЕДЯНОЙ ХРАНИТЕЛЬ [ПРЯМОЙ ЭФИР]';
     heroSpeech.textContent = '«Я вижу вас по ту сторону экрана, 7 класс... Прежде чем я открою ледяные врата к первому испытанию, скажите: зачем вы пришли разморозить мой архив?»';
+    sound.startAmbient();
 }
 
 document.getElementById('reset-btn').addEventListener('click', function() {
@@ -570,6 +706,7 @@ codeForm.addEventListener('submit', async function(e) {
 });
 
 function finishGame() {
+    sound.init();
     sound.playVictoryFanfare();
     snowColor = '#ffd166';
     gameScreen.classList.remove('active');
